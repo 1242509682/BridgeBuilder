@@ -14,7 +14,4 @@
 		<NuGetAuditSuppress Include="https://github.com/advisories/GHSA-447r-wph3-92pm" />
 		<PackageReference Include="TShock" Version="5.2.1" />
 	</ItemGroup>
-	<Target Name="PostBuild" AfterTargets="PostBuildEvent">
-	  <Exec Command="copy bin\Release\net6.0\BridgeBuilder.dll C:\Users\羽学\Desktop\TShock5\ServerPlugins&#xD;&#xA;del C:\Users\羽学\Desktop\TShock5\tshock\一键铺平台.json&#xD;&#xA;taskkill /F /IM TShock.Server.exe" />
-	</Target>
 </Project>

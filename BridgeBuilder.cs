@@ -12,7 +12,7 @@ public class BridgeBuilder : TerrariaPlugin
 {
     #region 插件信息
     public override string Name => System.Reflection.Assembly.GetExecutingAssembly().GetName().Name!;
-    public override Version Version => new Version(1, 1, 3);
+    public override Version Version => new Version(1, 1, 4);
     public override string Author => "Soofa，熙恩，羽学";
     public override string Description => "铺桥!";
     #endregion
@@ -202,138 +202,7 @@ public class BridgeBuilder : TerrariaPlugin
 
             if (!isFillMode)
             {
-                // 如果指定了数量，使用它；否则使用最大配置长度
-                int Limit = (Custom != -1) ? Custom : Config.MaxPlaceLength;
-
-                int x = (int)(plr.TPlayer.Center.X / 16);
-                int y = (int)(plr.TPlayer.Center.Y / 16);
-
-                // 计算起始坐标
-                var startX = x;
-                if (dx == -1) // 向左
-                    startX -= 1; // 从玩家左侧一格开始
-                else // 向右或垂直
-                    startX += 1; // 从玩家右侧一格开始
-
-                var j = 0;
-                if (dy == 0) // 水平建造：在脚下位置建平台
-                {
-                    j = y + 2;
-                }
-                else if (dy == -1) // 向上：从头顶上方一格开始
-                {
-                    j = y - 2;
-                }
-                else // 向下：从站立方块下方一格开始
-                {
-                    j = y + 2;
-                }
-
-                // 检查物品是否可放置
-                var item = plr.SelectedItem;
-                if (item.createTile < 0 && item.createWall < 0)
-                {
-                    plr.SendErrorMessage("你手持的物品无法放置。");
-                    flag = true;
-                    return;
-                }
-
-                // 验证 Y 坐标是否在世界范围内
-                if (j < 0 || j >= Main.maxTilesY)
-                {
-                    plr.SendErrorMessage("无法在这里建造桥梁。Y坐标超出范围。");
-                    flag = true;
-                    return;
-                }
-
-                var Count = 0;
-                var i = 0;
-
-                // 主建造循环 - 添加 Limit 限制
-                while (item.stack > 0 && Count < Limit && Utils.CheckTileUsed(startX + (i * dx), j, plr))
-                {
-                    var cX = startX + (i * dx);
-                    var cY = j;
-                    var tile = Main.tile[cX, cY];
-
-                    // 放置方块或墙
-                    if (item.createTile >= 0)
-                    {
-                        WorldGen.PlaceTile(cX, cY, item.createTile, false, true, -1, item.placeStyle);
-
-                        // 新增：斜坡处理逻辑
-                        if (sType >= 0)
-                        {
-                            if (sType != 0)
-                            {
-                                // 设置半砖斜坡 (1-4)
-                                WorldGen.SlopeTile(cX, cY, sType);
-                            }
-                            else
-                            {
-                                // 清除半砖斜坡
-                                Main.tile[cX, cY].Clear(Terraria.DataStructures.TileDataType.Slope);
-                            }
-                        }
-
-                    }
-                    else if (item.createWall >= 0)
-                    {
-                        Main.tile[cX, cY].wall = (ushort)item.createWall;
-                    }
-
-                    // 更新客户端显示
-                    TSPlayer.All.SendTileRect((short)cX, (short)cY, 1, 1);
-
-                    plr.SelectedItem.stack--; // 消耗物品
-
-                    i++;
-                    Count++;
-
-                    // 垂直方向移动 Y 坐标
-                    if (dy != 0)
-                    {
-                        j += dy;
-                        // 检查 Y 是否越界
-                        if (j < 0 || j >= Main.maxTilesY)
-                            break;
-                    }
-                }
-
-                // 输出结果
-                if (Count > 0)
-                {
-                    string info = dy switch
-                    {
-                        -1 => "向上",
-                        1 => "向下",
-                        _ => dx == -1 ? "向左" : "向右"
-                    };
-
-                    // 新增斜坡信息显示
-                    string slopeInfo = sType switch
-                    {
-                        -1 => "",
-                        0 => " [全砖]",
-                        1 => " [左斜坡]",
-                        2 => " [右斜坡]",
-                        3 => " [左半砖]",
-                        4 => " [右半坡]",
-                        _ => ""
-                    };
-
-                    plr.SendMessage($"[c/4C92D8:{Count}]格平台 [c/4CD8CC:{info}] {slopeInfo} 建造完成！" +
-                                    $"{(Custom != -1 ? $"(指定:{Custom})" : "")}", 240, 250, 150);
-                }
-                else
-                {
-                    flag = true;
-                    plr.SendErrorMessage("没有足够的空间或物品来建造桥梁。");
-                }
-
-                // 同步物品数据到客户端
-                NetMessage.SendData((int)PacketTypes.PlayerSlot, -1, -1, NetworkText.FromLiteral(plr.SelectedItem.Name), plr.Index, plr.TPlayer.selectedItem);
-                NetMessage.SendData((int)PacketTypes.PlayerSlot, plr.Index, -1, NetworkText.FromLiteral(plr.SelectedItem.Name), plr.Index, plr.TPlayer.selectedItem);
+                PlaceBridgeTiles(plr, ref flag, dx, dy, Custom, sType);
             }
 
         }).ContinueWith(_ =>
@@ -359,6 +228,161 @@ public class BridgeBuilder : TerrariaPlugin
                 }
             }
         });
+    }
+    #endregion
+
+    #region 建造模式
+    private static void PlaceBridgeTiles(TSPlayer plr, ref bool flag, int dx, int dy, int Custom, int sType)
+    {
+        // 如果指定了数量，使用它；否则使用最大配置长度
+        int Limit = (Custom != -1) ? Custom : Config.MaxPlaceLength;
+
+        int x = (int)(plr.TPlayer.Center.X / 16);
+        int y = (int)(plr.TPlayer.Center.Y / 16);
+
+        // 计算起始坐标
+        var startX = x;
+        if (dx == -1) // 向左
+            startX -= 1; // 从玩家左侧一格开始
+        else // 向右或垂直
+            startX += 1; // 从玩家右侧一格开始
+
+        var j = 0;
+        if (dy == 0) // 水平建造：在脚下位置建平台
+        {
+            j = y + 2;
+        }
+        else if (dy == -1) // 向上：从头顶上方一格开始
+        {
+            j = y - 2;
+        }
+        else // 向下：从站立方块下方一格开始
+        {
+            j = y + 2;
+        }
+
+        // 检查物品是否可放置
+        var item = plr.SelectedItem;
+        if (item.createTile < 0 && item.createWall < 0)
+        {
+            plr.SendErrorMessage("你手持的物品无法放置。");
+            flag = true;
+            return;
+        }
+
+        // 验证 Y 坐标是否在世界范围内
+        if (j < 0 || j >= Main.maxTilesY)
+        {
+            plr.SendErrorMessage("无法在这里建造桥梁。Y坐标超出范围。");
+            flag = true;
+            return;
+        }
+
+        var Count = 0;
+        var i = 0;
+
+        // 在主建造循环前添加历史记录列表
+        List<Point> History = new List<Point>(); // 用于记录当前建造位置
+
+        // 主建造循环 - 添加 Limit 限制
+        while (item.stack > 0 && Count < Limit && Utils.CheckTileUsed(startX + (i * dx), j, plr))
+        {
+            var cX = startX + (i * dx);
+            var cY = j;
+            var tile = Main.tile[cX, cY];
+
+            // 记录放置位置
+            History.Add(new Point(cX, cY));
+
+            // 放置方块或墙
+            if (item.createTile >= 0)
+            {
+                WorldGen.PlaceTile(cX, cY, item.createTile, false, true, -1, item.placeStyle);
+
+                // 新增：斜坡处理逻辑
+                if (sType >= 0)
+                {
+                    if (sType != 0)
+                    {
+                        // 设置半砖斜坡 (1-4)
+                        WorldGen.SlopeTile(cX, cY, sType);
+                    }
+                    else
+                    {
+                        // 清除半砖斜坡
+                        Main.tile[cX, cY].Clear(Terraria.DataStructures.TileDataType.Slope);
+                    }
+                }
+
+            }
+            else if (item.createWall >= 0)
+            {
+                Main.tile[cX, cY].wall = (ushort)item.createWall;
+            }
+
+            // 更新客户端显示
+            TSPlayer.All.SendTileRect((short)cX, (short)cY, 1, 1);
+
+            plr.SelectedItem.stack--; // 消耗物品
+
+            i++;
+            Count++;
+
+            // 垂直方向移动 Y 坐标
+            if (dy != 0)
+            {
+                j += dy;
+                // 检查 Y 是否越界
+                if (j < 0 || j >= Main.maxTilesY)
+                    break;
+            }
+        }
+
+        // 保存主指令建造的历史记录
+        if (History.Count > 0)
+        {
+            // 确保玩家有历史记录栈
+            if (!FillHistory.ContainsKey(plr.Name))
+            {
+                FillHistory[plr.Name] = new Stack<List<Point>>();
+            }
+            FillHistory[plr.Name].Push(History);
+        }
+
+        // 输出结果
+        if (Count > 0)
+        {
+            string info = dy switch
+            {
+                -1 => "向上",
+                1 => "向下",
+                _ => dx == -1 ? "向左" : "向右"
+            };
+
+            // 新增斜坡信息显示
+            string slopeInfo = sType switch
+            {
+                -1 => "",
+                0 => " [全砖]",
+                1 => " [左斜坡]",
+                2 => " [右斜坡]",
+                3 => " [左半砖]",
+                4 => " [右半坡]",
+                _ => ""
+            };
+
+            plr.SendMessage($"[c/4C92D8:{Count}]格平台 [c/4CD8CC:{info}] {slopeInfo} 建造完成！" +
+                            $"{(Custom != -1 ? $"(指定:{Custom})" : "")}", 240, 250, 150);
+        }
+        else
+        {
+            flag = true;
+            plr.SendErrorMessage("没有足够的空间或物品来建造桥梁。");
+        }
+
+        // 同步物品数据到客户端
+        NetMessage.SendData((int)PacketTypes.PlayerSlot, -1, -1, NetworkText.FromLiteral(plr.SelectedItem.Name), plr.Index, plr.TPlayer.selectedItem);
+        NetMessage.SendData((int)PacketTypes.PlayerSlot, plr.Index, -1, NetworkText.FromLiteral(plr.SelectedItem.Name), plr.Index, plr.TPlayer.selectedItem);
     }
     #endregion
 

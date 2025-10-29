@@ -14,7 +14,7 @@
 | /bg  | bridgebuilder.bridge | 手持方块或墙在从脚下放置 |
 | /bg h | bridgebuilder.bridge | 指令菜单 |
 | /bg f | bridgebuilder.bridge | 填满周围方块/墙(支持封闭空间) |
-| /bg b | bridgebuilder.bridge | 撤销上次填充 |
+| /bg b | bridgebuilder.bridge | 撤销上次操作 |
 | /bg [数量] | bridgebuilder.bridge | 放置指定数量方块或墙 |
 | /bg [半砖类型] | bridgebuilder.bridge | 放置平台同时变成半砖 |
 | /bg [方向] | bridgebuilder.bridge | 朝指定方向放置方块/墙 |
@@ -26,7 +26,7 @@
 - 填充模式：如果空间未封闭则填满配置项中的“一次性最长铺多少格”
 
 ## 配置
-> 配置文件位置：tshock/BridgeBuilder.zh-CN.json
+> 配置文件位置：tshock/一键铺平台.json
 ```json
 {
   "插件开关": true,

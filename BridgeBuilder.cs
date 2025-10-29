@@ -181,10 +181,10 @@ public class BridgeBuilder : TerrariaPlugin
                 else if (sType == -1 || Param == "help" || Param == "h") // 如果不是斜坡参数且不是方向/数量
                 {
                     plr.SendErrorMessage("          [i:3455][c/AD89D5:一][c/D68ACA:键][c/DF909A:铺][c/E5A894:桥][i:3454]");
+                    plr.SendMessage("/bg ——手持方块或墙在[c/F8B057:从脚下]放置", 240, 250, 150);
                     plr.SendMessage("/bg h ——指令菜单", 240, 250, 150);
                     plr.SendMessage("/bg f ——填满周围方块/墙(支持封闭空间)", 240, 250, 150);
-                    plr.SendMessage("/bg b ——撤销上次填充", 240, 250, 150);
-                    plr.SendMessage("/bg ——手持方块或墙在[c/F8B057:从脚下]放置", 240, 250, 150);
+                    plr.SendMessage("/bg b ——撤销上次操作", 240, 250, 150);
                     plr.SendMessage("/bg 半砖 ——放置平台同时[c/64DC4D:变成半砖]", 240, 250, 150);
                     plr.SendMessage("/bg 数量 ——放置[c/4B90D8:指定数量]方块或墙", 240, 250, 150);
                     plr.SendMessage("/bg 数量 半砖 ——放置指定数量方块/墙,并[c/4BD8D2:变成半砖]", 240, 250, 150);
